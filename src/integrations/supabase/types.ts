@@ -28,6 +28,7 @@ export type Database = {
           subject_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           break_end?: string | null
           break_start?: string | null
@@ -74,6 +75,7 @@ export type Database = {
           subject_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -114,6 +116,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           break_end?: string | null
           break_start?: string | null
@@ -146,10 +149,11 @@ export type Database = {
           name: string
           notes: string
           subject_ids: string[]
-          subject_question_counts: Json
+          subject_question_counts: NonNullable<Json>
           url: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -157,7 +161,7 @@ export type Database = {
           name: string
           notes?: string
           subject_ids?: string[]
-          subject_question_counts?: Json
+          subject_question_counts?: NonNullable<Json>
           url?: string | null
           user_id: string
         }
@@ -168,7 +172,7 @@ export type Database = {
           name?: string
           notes?: string
           subject_ids?: string[]
-          subject_question_counts?: Json
+          subject_question_counts?: NonNullable<Json>
           url?: string | null
           user_id?: string
         }
@@ -188,6 +192,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           articles?: string
           created_at?: string
@@ -226,6 +231,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
@@ -266,6 +272,7 @@ export type Database = {
           subject_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date?: string | null
@@ -311,6 +318,7 @@ export type Database = {
           subject_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date?: string | null
@@ -352,6 +360,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -381,6 +390,7 @@ export type Database = {
           topic_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -430,6 +440,7 @@ export type Database = {
           user_id: string
           web_url: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string
           color?: string | null
@@ -465,6 +476,7 @@ export type Database = {
           user_id: string
           web_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -516,6 +528,7 @@ export type Database = {
           note_size: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active_cycle_index?: number
           completed_cycles_count?: number
