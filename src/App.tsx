@@ -12,6 +12,7 @@ import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Notes from "./pages/Notes";
 import LawReadingPage from "./pages/LawReadingPage";
+import Exams from "./pages/Exams";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -46,6 +47,7 @@ const App = () => (
               <Route path="/materias" element={<ProtectedRoute><Subjects /></ProtectedRoute>} />
               <Route path="/caderno" element={<ProtectedRoute><Notes /></ProtectedRoute>} />
               <Route path="/lei-seca" element={<ProtectedRoute><LawReadingPage /></ProtectedRoute>} />
+              <Route path="/provas" element={<ProtectedRoute><Exams /></ProtectedRoute>} />
               <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>

@@ -103,9 +103,9 @@ export default function ExamReminders() {
   const sortedExams = [...exams].sort((a, b) => a.date.localeCompare(b.date));
 
   return (
-    <section className="mt-10 pt-6 border-t">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-medium text-foreground">Próximas Provas</h2>
+    <section>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 className="text-2xl font-semibold text-foreground">Próximas Provas</h1>
         <Button size="sm" variant="outline" onClick={() => { resetForm(); setOpen(true); }}>
           <Plus className="h-4 w-4 mr-1" /> Nova Prova
         </Button>

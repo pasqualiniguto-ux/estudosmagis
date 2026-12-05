@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import AppNavigation from '@/components/AppNavigation';
-import ExamReminders from '@/components/ExamReminders';
 import StudyTimer from '@/components/StudyTimer';
 import { useStudy } from '@/contexts/StudyContext';
 import { CycleEntry } from '@/types/study';
@@ -352,7 +351,6 @@ export default function Index() {
             )}
           </div>
         </div>
-        <ExamReminders />
       </main>
 
       {/* Reusing Timer Dialog - Pass entry and today's date */}

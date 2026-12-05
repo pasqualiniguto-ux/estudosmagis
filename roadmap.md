@@ -3,3 +3,6 @@
 - [x] Reduce decorative framing in cycle study and exam reminders.
 - [x] Align remaining tabs and verify desktop/mobile views with an authenticated session.
 - [x] Remove Dashboard, Caderno and Matérias from the navigation.
+
+# Próximas Provas
+- [x] Move exam reminders from Semana to a dedicated navigation tab and verify authenticated desktop/mobile navigation.
