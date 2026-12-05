@@ -33,7 +33,32 @@ function fmtPlanned(minutes: number): string {
 import { todayStr as getTodayStr } from '@/lib/dateUtils';
 
 export default function Index() {
-  const { subjects, cycleEntries, activeCycleIndex, completedCyclesCount, studyLogs, updateStudyLog, removeStudyLog, addCycleEntry, updateCycleObservations, removeCycleEntry, addStudiedTime, addStudyLog, getProgressForEntry, getTotalProgressForEntry, advanceCycle, regressCycle, setCompletedCyclesCount } = useStudy();
+  const { subjects, cycleEntries, activeCycleIndex, completedCyclesCount, studyLogs, updateStudyLog, removeStudyLog, addCycleEntry, updateCycleObservations, updateCyclePlannedTime, removeCycleEntry, addStudiedTime, addStudyLog, getProgressForEntry, getTotalProgressForEntry, advanceCycle, regressCycle, setCompletedCyclesCount } = useStudy();
+
+  const [plannedEntry, setPlannedEntry] = useState<CycleEntry | null>(null);
+  const [plannedHours, setPlannedHours] = useState('0');
+  const [plannedMins, setPlannedMins] = useState('0');
+  const [savingPlanned, setSavingPlanned] = useState(false);
+  const [plannedError, setPlannedError] = useState('');
+  const plannedTotal = Number(plannedHours) * 60 + Number(plannedMins);
+  const validPlanned = plannedHours.trim() !== '' && plannedMins.trim() !== ''
+    && Number.isInteger(Number(plannedHours)) && Number(plannedHours) >= 0
+    && Number.isInteger(Number(plannedMins)) && Number(plannedMins) >= 0 && Number(plannedMins) <= 59
+    && plannedTotal > 0 && plannedTotal <= 2147483647;
+
+  const savePlannedTime = async () => {
+    if (!plannedEntry || savingPlanned || !validPlanned) return;
+    setSavingPlanned(true);
+    setPlannedError('');
+    try {
+      await updateCyclePlannedTime(plannedEntry.id, plannedTotal);
+      setPlannedEntry(null);
+    } catch {
+      setPlannedError('Não foi possível salvar o tempo previsto. Tente novamente.');
+    } finally {
+      setSavingPlanned(false);
+    }
+  };
 
   const [noteEntry, setNoteEntry] = useState<CycleEntry | null>(null);
   const [noteText, setNoteText] = useState('');
@@ -229,7 +254,19 @@ export default function Index() {
                             </h3>
                           </div>
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-muted-foreground mt-2">
-                            <span>Tempo: {fmtTime(studied)} / {fmtPlanned(entry.plannedMinutes)}</span>
+                            <div className="flex items-center gap-1">
+                              <span>Tempo: {fmtTime(studied)} / {fmtPlanned(entry.plannedMinutes)}</span>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0"
+                                title="Editar tempo previsto" aria-label={`Editar tempo previsto — ${subject?.name || 'Matéria'}`}
+                                onClick={() => {
+                                  setPlannedEntry(entry);
+                                  setPlannedHours(String(Math.floor(entry.plannedMinutes / 60)));
+                                  setPlannedMins(String(entry.plannedMinutes % 60));
+                                  setPlannedError('');
+                                }}>
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
                             <Progress value={progress * 100} className="h-1.5 w-full sm:w-24" />
                           </div>
                           <div className="mt-2">
@@ -359,6 +396,34 @@ export default function Index() {
       )}
 
       {/* Manual Time Dialog */}
+      <Dialog open={!!plannedEntry} onOpenChange={open => { if (!open && !savingPlanned) setPlannedEntry(null); }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Tempo previsto — {subjects.find(s => s.id === plannedEntry?.subjectId)?.name || 'Matéria'}</DialogTitle>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={event => { event.preventDefault(); void savePlannedTime(); }}>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label htmlFor="planned-hours">Horas</Label>
+                <Input id="planned-hours" type="number" min={0} step={1} value={plannedHours}
+                  onChange={event => setPlannedHours(event.target.value)} disabled={savingPlanned} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="planned-minutes">Minutos</Label>
+                <Input id="planned-minutes" type="number" min={0} max={59} step={1} value={plannedMins}
+                  onChange={event => setPlannedMins(event.target.value)} disabled={savingPlanned} />
+              </div>
+            </div>
+            {!validPlanned && <p role="alert" className="text-sm text-destructive">Informe horas e minutos válidos, com um total maior que zero.</p>}
+            {plannedError && <p role="alert" className="text-sm text-destructive">{plannedError}</p>}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" disabled={savingPlanned} onClick={() => setPlannedEntry(null)}>Cancelar</Button>
+              <Button type="submit" disabled={savingPlanned || !validPlanned}>{savingPlanned ? 'Salvando...' : 'Salvar'}</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!manualEntry} onOpenChange={o => { if (!o) setManualEntry(null); }}>
         <DialogContent className="sm:max-w-xs">
           <DialogHeader>

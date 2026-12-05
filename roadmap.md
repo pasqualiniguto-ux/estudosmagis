@@ -6,3 +6,6 @@
 
 # Próximas Provas
 - [x] Move exam reminders from Semana to a dedicated navigation tab and verify authenticated desktop/mobile navigation.
+
+# Tempo previsto no ciclo
+- [ ] Allow editing each cycle block's planned time, preserve existing records, and verify saving.

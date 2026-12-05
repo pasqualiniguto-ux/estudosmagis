@@ -43,6 +43,7 @@ interface StudyContextType {
   clearSchedule: () => void;
   addCycleEntry: (subjectId: string, plannedMinutes: number) => void;
   updateCycleObservations: (id: string, notes: string) => Promise<void>;
+  updateCyclePlannedTime: (id: string, plannedMinutes: number) => Promise<void>;
   removeCycleEntry: (id: string) => void;
   reorderCycleEntries: (startIndex: number, endIndex: number) => void;
   advanceCycle: () => void;
@@ -580,6 +581,19 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     setCycleEntries(prev => prev.map(entry => entry.id === id ? { ...entry, notes } : entry));
   }, [user]);
 
+  const updateCyclePlannedTime = useCallback(async (id: string, plannedMinutes: number) => {
+    if (!user) throw new Error('Entre na sua conta para salvar o tempo previsto.');
+    if (!Number.isInteger(plannedMinutes) || plannedMinutes <= 0 || plannedMinutes > 2147483647) {
+      throw new Error('Informe um tempo previsto válido, maior que zero.');
+    }
+    const { data, error } = await supabase.from('cycle_entries')
+      .update({ planned_minutes: plannedMinutes }).eq('id', id).eq('user_id', user.id)
+      .select('id').single();
+    if (error) throw error;
+    if (!data) throw new Error('Não foi possível salvar o tempo previsto.');
+    setCycleEntries(prev => prev.map(entry => entry.id === id ? { ...entry, plannedMinutes } : entry));
+  }, [user]);
+
   const removeCycleEntry = useCallback(async (id: string) => {
     if (!user) return;
     await supabase.from('cycle_entries').delete().eq('id', id);
@@ -932,7 +946,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       noteFont, noteSize, setNoteFont, setNoteSize,
       addSubject, updateSubject, removeSubject, addTopic, updateTopic, removeTopic, markTopicAsRead, clearTopicLastRead, reorderTopic, moveTopicToIndex,
       addScheduleEntry, updateScheduleEntry, removeScheduleEntry, clearSchedule, addStudiedTime,
-      addCycleEntry, updateCycleObservations, removeCycleEntry, reorderCycleEntries, advanceCycle, regressCycle, setCompletedCyclesCount,
+      addCycleEntry, updateCycleObservations, updateCyclePlannedTime, removeCycleEntry, reorderCycleEntries, advanceCycle, regressCycle, setCompletedCyclesCount,
       getProgressForEntry, getTotalProgressForEntry, getEntriesForDate,
       addStudyLog, updateStudyLog, removeStudyLog, getTopicStats, getSubjectStats,
       addExam, removeExam, updateExam,
