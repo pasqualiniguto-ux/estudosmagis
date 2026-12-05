@@ -1,16 +1,13 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CalendarDays, BookOpen, BarChart3, Sun, Moon, LogOut, NotebookPen, Scale } from 'lucide-react';
+import { CalendarDays, Sun, Moon, LogOut, Scale } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 
 const navItems = [
   { to: '/', icon: CalendarDays, label: 'Semana' },
-  { to: '/materias', icon: BookOpen, label: 'Matérias' },
   { to: '/lei-seca', icon: Scale, label: 'Lei seca' },
-  { to: '/caderno', icon: NotebookPen, label: 'Caderno' },
-  { to: '/dashboard', icon: BarChart3, label: 'Dashboard' },
 ];
 
 export default function AppNavigation() {
