@@ -11,6 +11,6 @@
 - [x] Allow editing each cycle block's planned time and verify persistence and record preservation with automated tests. Live signed-in verification was unavailable because test-session access was declined.
 
 # Provas e desempenho
-- [ ] Rename the navigation tab and page to Provas.
-- [ ] Add upcoming exams and performance history for exams and simulations.
-- [ ] Save per-subject totals and correct answers, calculate percentages, and verify persistence.
+- [x] Rename the navigation tab and page to Provas.
+- [x] Add upcoming exams and performance history for exams and simulations.
+- [x] Save per-subject totals and correct answers, calculate percentages, and verify persistence with automated tests. Live signed-in browser verification was unavailable because test-session access was declined.

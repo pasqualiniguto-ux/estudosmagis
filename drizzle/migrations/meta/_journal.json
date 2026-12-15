@@ -29,6 +29,13 @@
       "when": 1797353669892,
       "tag": "0003_secure_exam_result_ownership",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797353834447,
+      "tag": "0004_restrict_exam_result_grants",
+      "breakpoints": true
     }
   ]
 }

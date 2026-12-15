@@ -4,7 +4,7 @@ import { useStudy } from '@/contexts/StudyContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -322,6 +322,11 @@ export default function ExamReminders() {
                 ? editingExamId ? 'Editar desempenho' : 'Registrar desempenho'
                 : editingExamId ? 'Editar prova' : 'Nova prova'}
             </DialogTitle>
+            <DialogDescription>
+              {dialogMode === 'performance'
+                ? 'Informe os acertos e o total de questões de cada matéria.'
+                : 'Cadastre a data, as matérias e a quantidade prevista de questões.'}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
