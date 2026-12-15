@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 
 const navItems = [
   { to: '/', icon: CalendarDays, label: 'Semana' },
-  { to: '/provas', icon: ClipboardList, label: 'Próximas Provas' },
+  { to: '/provas', icon: ClipboardList, label: 'Provas' },
   { to: '/lei-seca', icon: Scale, label: 'Lei seca' },
 ];
 

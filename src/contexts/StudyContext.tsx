@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, ReactNode, useEffect, useRef } from 'react';
-import { Subject, Topic, ScheduleEntry, CycleEntry, DailyProgress, StudyLog, Exam, Note } from '@/types/study';
+import { Subject, Topic, ScheduleEntry, CycleEntry, DailyProgress, StudyLog, Exam, ExamSubjectResult, Note } from '@/types/study';
 import { supabase } from '@/integrations/supabase/client';
+import { validateExamResults } from '@/lib/examResults';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface TopicStats {
@@ -58,9 +59,10 @@ interface StudyContextType {
   removeStudyLog: (id: string) => void;
   getTopicStats: (topicId: string) => TopicStats;
   getSubjectStats: (subjectId: string) => TopicStats;
-  addExam: (exam: Omit<Exam, 'id'>) => void;
+  addExam: (exam: Omit<Exam, 'id' | 'results'>) => Promise<string | undefined>;
   removeExam: (id: string) => void;
-  updateExam: (id: string, exam: Partial<Omit<Exam, 'id'>>) => void;
+  updateExam: (id: string, exam: Partial<Omit<Exam, 'id' | 'results'>>) => Promise<void>;
+  saveExamResults: (examId: string, results: ExamSubjectResult[]) => Promise<void>;
   noteFont: string;
   noteSize: string;
   setNoteFont: (font: string) => void;
@@ -206,6 +208,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
           subject_ids: (e.subjectIds || []).map((sid: string) => subjectIdMap[sid] || sid),
           notes: e.notes || '',
           url: e.url || null,
+          kind: e.kind === 'simulado' ? 'simulado' : 'prova',
         }));
         if (rows.length) await supabase.from('exams').insert(rows);
       }
@@ -244,7 +247,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     }
 
     // Now load everything
-    const [subjectsRes, topicsRes, scheduleRes, cycleRes, progressRes, logsRes, examsRes, notesRes, settingsRes, presetsRes] = await Promise.all([
+    const [subjectsRes, topicsRes, scheduleRes, cycleRes, progressRes, logsRes, examsRes, examResultsRes, notesRes, settingsRes, presetsRes] = await Promise.all([
       supabase.from('subjects').select('*').eq('user_id', user.id),
       supabase.from('topics').select('*').eq('user_id', user.id).order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
       supabase.from('schedule_entries').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
@@ -252,6 +255,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       supabase.from('daily_progress').select('*').eq('user_id', user.id),
       supabase.from('study_logs').select('*').eq('user_id', user.id),
       supabase.from('exams').select('*').eq('user_id', user.id),
+      supabase.from('exam_subject_results').select('*').eq('user_id', user.id),
       supabase.from('notes').select('*').eq('user_id', user.id).order('updated_at', { ascending: false }),
       supabase.from('user_settings').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('schedule_presets' as any).select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
@@ -320,14 +324,26 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       notes: l.notes || '',
     })));
 
+    const resultsByExam: Record<string, ExamSubjectResult[]> = {};
+    (examResultsRes.data || []).forEach((r: any) => {
+      if (!resultsByExam[r.exam_id]) resultsByExam[r.exam_id] = [];
+      resultsByExam[r.exam_id].push({
+        subjectId: r.subject_id,
+        questionsTotal: r.questions_total,
+        questionsCorrect: r.questions_correct,
+      });
+    });
+
     setExams((examsRes.data || []).map((e: any) => ({
       id: e.id,
       name: e.name,
       date: e.date,
+      kind: e.kind === 'simulado' ? 'simulado' : 'prova',
       subjectIds: e.subject_ids || [],
       notes: e.notes,
       url: e.url,
       subjectQuestionCounts: e.subject_question_counts || {},
+      results: resultsByExam[e.id] || [],
     })));
 
     setNotes((notesRes.data || []).map((n: any) => ({
@@ -772,20 +788,24 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     return { total, correct, wrong, percentage: total > 0 ? (correct / total) * 100 : -1 };
   }, [studyLogs]);
 
-  const addExam = useCallback(async (exam: Omit<Exam, 'id'>) => {
-    if (!user) return;
-    const { data } = await supabase.from('exams').insert({
+  const addExam = useCallback(async (exam: Omit<Exam, 'id' | 'results'>): Promise<string | undefined> => {
+    if (!user) return undefined;
+    const { data, error } = await supabase.from('exams').insert({
       user_id: user.id,
       name: exam.name,
       date: exam.date,
+      kind: exam.kind,
       subject_ids: exam.subjectIds,
       notes: exam.notes,
       url: exam.url || null,
       subject_question_counts: exam.subjectQuestionCounts || {},
     }).select('id').single();
+    if (error) throw error;
     if (data) {
-      setExams(prev => [...prev, { ...exam, id: data.id }]);
+      setExams(prev => [...prev, { ...exam, results: [], id: data.id }]);
+      return data.id;
     }
+    return undefined;
   }, [user]);
 
   const removeExam = useCallback(async (id: string) => {
@@ -794,17 +814,46 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     setExams(prev => prev.filter(e => e.id !== id));
   }, [user]);
 
-  const updateExam = useCallback(async (id: string, updates: Partial<Omit<Exam, 'id'>>) => {
+  const updateExam = useCallback(async (id: string, updates: Partial<Omit<Exam, 'id' | 'results'>>) => {
     if (!user) return;
     const dbUpdates: any = {};
     if (updates.name !== undefined) dbUpdates.name = updates.name;
     if (updates.date !== undefined) dbUpdates.date = updates.date;
+    if (updates.kind !== undefined) dbUpdates.kind = updates.kind;
     if (updates.subjectIds !== undefined) dbUpdates.subject_ids = updates.subjectIds;
     if (updates.notes !== undefined) dbUpdates.notes = updates.notes;
     if (updates.url !== undefined) dbUpdates.url = updates.url;
     if (updates.subjectQuestionCounts !== undefined) dbUpdates.subject_question_counts = updates.subjectQuestionCounts;
-    await supabase.from('exams').update(dbUpdates).eq('id', id);
+    const { error } = await supabase.from('exams').update(dbUpdates).eq('id', id);
+    if (error) throw error;
     setExams(prev => prev.map(e => e.id === id ? { ...e, ...updates } : e));
+  }, [user]);
+
+  const saveExamResults = useCallback(async (examId: string, results: ExamSubjectResult[]) => {
+    if (!user) return;
+    validateExamResults(results);
+
+    if (results.length > 0) {
+      const { error } = await supabase.from('exam_subject_results').upsert(results.map(result => ({
+        user_id: user.id,
+        exam_id: examId,
+        subject_id: result.subjectId,
+        questions_total: result.questionsTotal,
+        questions_correct: result.questionsCorrect,
+      })), { onConflict: 'exam_id,subject_id' });
+      if (error) throw error;
+    }
+
+    let deleteQuery = supabase.from('exam_subject_results').delete()
+      .eq('exam_id', examId)
+      .eq('user_id', user.id);
+    if (results.length > 0) {
+      deleteQuery = deleteQuery.not('subject_id', 'in', `(${results.map(result => result.subjectId).join(',')})`);
+    }
+    const { error: deleteError } = await deleteQuery;
+    if (deleteError) throw deleteError;
+
+    setExams(prev => prev.map(exam => exam.id === examId ? { ...exam, results } : exam));
   }, [user]);
 
   const addNote = useCallback(async (subjectId?: string) => {
@@ -949,7 +998,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       addCycleEntry, updateCycleObservations, updateCyclePlannedTime, removeCycleEntry, reorderCycleEntries, advanceCycle, regressCycle, setCompletedCyclesCount,
       getProgressForEntry, getTotalProgressForEntry, getEntriesForDate,
       addStudyLog, updateStudyLog, removeStudyLog, getTopicStats, getSubjectStats,
-      addExam, removeExam, updateExam,
+      addExam, removeExam, updateExam, saveExamResults,
       addNote, updateNote, removeNote,
       schedulePresets, saveSchedulePreset, applySchedulePreset, renameSchedulePreset, deleteSchedulePreset,
     }}>

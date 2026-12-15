@@ -58,14 +58,24 @@ export interface StudyLog {
   notes?: string;
 }
 
+export type ExamKind = 'prova' | 'simulado';
+
+export interface ExamSubjectResult {
+  subjectId: string;
+  questionsTotal: number;
+  questionsCorrect: number;
+}
+
 export interface Exam {
   id: string;
   name: string;
   date: string;
+  kind: ExamKind;
   subjectIds: string[];
   notes: string;
   url?: string;
   subjectQuestionCounts?: Record<string, number>;
+  results: ExamSubjectResult[];
 }
 
 export interface NoteBlock {

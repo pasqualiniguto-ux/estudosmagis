@@ -141,11 +141,61 @@ export type Database = {
         }
         Relationships: []
       }
+      exam_subject_results: {
+        Row: {
+          created_at: string
+          exam_id: string
+          id: string
+          questions_correct: number
+          questions_total: number
+          subject_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exam_id: string
+          id?: string
+          questions_correct: number
+          questions_total: number
+          subject_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          exam_id?: string
+          id?: string
+          questions_correct?: number
+          questions_total?: number
+          subject_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_subject_results_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_subject_results_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exams: {
         Row: {
           created_at: string
           date: string
           id: string
+          kind: string
           name: string
           notes: string
           subject_ids: string[]
@@ -158,6 +208,7 @@ export type Database = {
           created_at?: string
           date: string
           id?: string
+          kind?: string
           name: string
           notes?: string
           subject_ids?: string[]
@@ -169,6 +220,7 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          kind?: string
           name?: string
           notes?: string
           subject_ids?: string[]
