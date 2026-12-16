@@ -10,6 +10,9 @@
 # Tempo previsto no ciclo
 - [x] Allow editing each cycle block's planned time and verify persistence and record preservation with automated tests. Live signed-in verification was unavailable because test-session access was declined.
 
+# Matérias sem tempo previsto
+- [ ] Adicionar matérias ao ciclo sem duração, com cronômetro progressivo e persistência.
+
 # Provas e desempenho
 - [x] Rename the navigation tab and page to Provas.
 - [x] Add upcoming exams and performance history for exams and simulations.
