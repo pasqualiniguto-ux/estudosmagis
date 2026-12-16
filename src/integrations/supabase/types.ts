@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           end_time: string | null
           id: string
+          is_untimed: boolean
           notes: string
           planned_minutes: number
           sort_order: number
@@ -35,6 +36,7 @@ export type Database = {
           created_at?: string
           end_time?: string | null
           id?: string
+          is_untimed?: boolean
           notes?: string
           planned_minutes?: number
           sort_order?: number
@@ -48,6 +50,7 @@ export type Database = {
           created_at?: string
           end_time?: string | null
           id?: string
+          is_untimed?: boolean
           notes?: string
           planned_minutes?: number
           sort_order?: number

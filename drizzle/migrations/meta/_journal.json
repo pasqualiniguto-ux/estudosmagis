@@ -36,6 +36,13 @@
       "when": 1797353834447,
       "tag": "0004_restrict_exam_result_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797417328779,
+      "tag": "0005_add_untimed_cycle_entries",
+      "breakpoints": true
     }
   ]
 }

@@ -32,7 +32,7 @@ export interface ScheduleEntry {
 export interface CycleEntry {
   id: string;
   subjectId: string;
-  plannedMinutes: number;
+  plannedMinutes: number | null;
   order: number;
   notes?: string;
 }

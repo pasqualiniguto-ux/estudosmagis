@@ -87,8 +87,11 @@ export default function Index() {
 
   // Add block state
   const [addSubjectId, setAddSubjectId] = useState('');
+  const [addUntimed, setAddUntimed] = useState(false);
   const [addHours, setAddHours] = useState(1);
   const [addMinutes, setAddMinutes] = useState(0);
+  const [addSaving, setAddSaving] = useState(false);
+  const [addError, setAddError] = useState('');
 
   // Timer
   const [timerEntry, setTimerEntry] = useState<CycleEntry | null>(null);
@@ -106,14 +109,22 @@ export default function Index() {
   const [logTimeH, setLogTimeH] = useState(0);
   const [logTimeM, setLogTimeM] = useState(0);
 
-  const handleAddBlock = () => {
-    if (!addSubjectId) return;
+  const handleAddBlock = async () => {
+    if (!addSubjectId || addSaving) return;
     const totalMin = addHours * 60 + addMinutes;
-    if (totalMin <= 0) return;
-    addCycleEntry(addSubjectId, totalMin);
-    setAddSubjectId('');
-    setAddHours(1);
-    setAddMinutes(0);
+    if (!addUntimed && totalMin <= 0) return;
+    setAddSaving(true);
+    setAddError('');
+    try {
+      await addCycleEntry(addSubjectId, addUntimed ? null : totalMin);
+      setAddSubjectId('');
+      setAddHours(1);
+      setAddMinutes(0);
+    } catch {
+      setAddError('Não foi possível adicionar a matéria. Tente novamente.');
+    } finally {
+      setAddSaving(false);
+    }
   };
 
   const handleManualTime = () => {
@@ -178,19 +189,31 @@ export default function Index() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Horas</label>
-                    <Input type="number" min={0} max={23} value={addHours} onChange={e => setAddHours(Number(e.target.value))} />
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Minutos</label>
-                    <Input type="number" min={0} max={59} value={addMinutes} onChange={e => setAddMinutes(Number(e.target.value))} />
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Duração</label>
+                  <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de duração">
+                    <Button type="button" variant={addUntimed ? 'outline' : 'default'} onClick={() => setAddUntimed(false)} aria-pressed={!addUntimed}>Com tempo</Button>
+                    <Button type="button" variant={addUntimed ? 'default' : 'outline'} onClick={() => setAddUntimed(true)} aria-pressed={addUntimed}>Sem tempo</Button>
                   </div>
                 </div>
-                <Button className="w-full" onClick={handleAddBlock} disabled={!addSubjectId}>
-                  <Plus className="h-4 w-4 mr-1" /> Adicionar Bloco
+                {!addUntimed ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Horas</label>
+                      <Input type="number" min={0} max={23} value={addHours} onChange={e => setAddHours(Number(e.target.value))} />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Minutos</label>
+                      <Input type="number" min={0} max={59} value={addMinutes} onChange={e => setAddMinutes(Number(e.target.value))} />
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">O cronômetro contará o tempo estudado, sem uma meta para cumprir.</p>
+                )}
+                <Button className="w-full" onClick={() => void handleAddBlock()} disabled={addSaving || !addSubjectId || (!addUntimed && addHours * 60 + addMinutes <= 0)}>
+                  <Plus className="h-4 w-4 mr-1" /> {addSaving ? 'Adicionando...' : addUntimed ? 'Adicionar sem tempo' : 'Adicionar Bloco'}
                 </Button>
+                {addError && <p role="alert" className="text-sm text-destructive">{addError}</p>}
               </div>
             )}
           </div>
@@ -222,7 +245,7 @@ export default function Index() {
                   const subject = subjects.find(s => s.id === entry.subjectId);
                   const isActive = index === activeCycleIndex;
                   const studied = getTotalProgressForEntry(entry.id);
-                  const plannedSec = entry.plannedMinutes * 60;
+                  const plannedSec = (entry.plannedMinutes ?? 0) * 60;
                   const progress = plannedSec > 0 ? Math.min(studied / plannedSec, 1) : 0;
 
                   const entryLogs = studyLogs
@@ -255,19 +278,25 @@ export default function Index() {
                           </div>
                           <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-muted-foreground mt-2">
                             <div className="flex items-center gap-1">
-                              <span>Tempo: {fmtTime(studied)} / {fmtPlanned(entry.plannedMinutes)}</span>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0"
-                                title="Editar tempo previsto" aria-label={`Editar tempo previsto — ${subject?.name || 'Matéria'}`}
-                                onClick={() => {
-                                  setPlannedEntry(entry);
-                                  setPlannedHours(String(Math.floor(entry.plannedMinutes / 60)));
-                                  setPlannedMins(String(entry.plannedMinutes % 60));
-                                  setPlannedError('');
-                                }}>
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
+                              {entry.plannedMinutes === null ? (
+                                <span>Sem tempo previsto · Estudado: {fmtTime(studied)}</span>
+                              ) : (
+                                <>
+                                  <span>Tempo: {fmtTime(studied)} / {fmtPlanned(entry.plannedMinutes)}</span>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0"
+                                    title="Editar tempo previsto" aria-label={`Editar tempo previsto — ${subject?.name || 'Matéria'}`}
+                                    onClick={() => {
+                                      setPlannedEntry(entry);
+                                      setPlannedHours(String(Math.floor(entry.plannedMinutes! / 60)));
+                                      setPlannedMins(String(entry.plannedMinutes! % 60));
+                                      setPlannedError('');
+                                    }}>
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                </>
+                              )}
                             </div>
-                            <Progress value={progress * 100} className="h-1.5 w-full sm:w-24" />
+                            {entry.plannedMinutes !== null && <Progress value={progress * 100} className="h-1.5 w-full sm:w-24" />}
                           </div>
                           <div className="mt-2">
                             <CycleEntryTimes entryId={entry.id} subjectName={subject?.name} />
@@ -477,18 +506,20 @@ export default function Index() {
                     <Input type="number" min={0} max={59} value={logTimeM} onChange={e => setLogTimeM(Number(e.target.value))} />
                   </div>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs"
-                  onClick={() => {
-                    setLogTimeH(Math.floor(logEntry.plannedMinutes / 60));
-                    setLogTimeM(logEntry.plannedMinutes % 60);
-                  }}
-                >
-                  Cumpri o tempo previsto ({fmtPlanned(logEntry.plannedMinutes)})
-                </Button>
+                {logEntry.plannedMinutes !== null && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="w-full text-xs"
+                    onClick={() => {
+                      setLogTimeH(Math.floor(logEntry.plannedMinutes! / 60));
+                      setLogTimeM(logEntry.plannedMinutes! % 60);
+                    }}
+                  >
+                    Cumpri o tempo previsto ({fmtPlanned(logEntry.plannedMinutes)})
+                  </Button>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs text-muted-foreground mb-1 block">Questões certas</label>

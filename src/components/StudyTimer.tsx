@@ -28,7 +28,8 @@ export default function StudyTimer({ entry, date, open, onClose }: Props) {
   const subject = subjects.find(s => s.id === entry.subjectId);
 
   const currentProgress = getProgressForEntry(entry.id, date);
-  const remainingPlanned = Math.max((entry.plannedMinutes * 60) - currentProgress, 0);
+  const isUntimed = entry.plannedMinutes === null;
+  const remainingPlanned = isUntimed ? 0 : Math.max((entry.plannedMinutes * 60) - currentProgress, 0);
   const [secondsLeft, setSecondsLeft] = useState(remainingPlanned);
   const [isRunning, setIsRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -51,7 +52,7 @@ export default function StudyTimer({ entry, date, open, onClose }: Props) {
     // Only reset when dialog opens (transition from closed to open)
     if (open && !prevOpenRef.current) {
       const prog = getProgressForEntry(entry.id, date);
-      const rem = Math.max((entry.plannedMinutes * 60) - prog, 0);
+      const rem = isUntimed ? 0 : Math.max((entry.plannedMinutes * 60) - prog, 0);
       setSecondsLeft(rem);
       initialSecondsLeftRef.current = rem;
       setIsRunning(false);
@@ -83,18 +84,15 @@ export default function StudyTimer({ entry, date, open, onClose }: Props) {
         const now = Date.now();
         const runningSeconds = Math.floor((now - (startTimestampRef.current || now)) / 1000);
         const totalElapsed = elapsedBeforePauseRef.current + runningSeconds;
-        const remaining = Math.max(initialSecondsLeftRef.current - totalElapsed + elapsedBeforePauseRef.current, 0);
-        
-        // Recalculate: remaining = initialSecondsLeft - totalElapsed relative to start
-        const newRemaining = Math.max(initialSecondsLeftRef.current - runningSeconds, 0);
-        
+        const newRemaining = isUntimed ? 0 : Math.max(initialSecondsLeftRef.current - runningSeconds, 0);
+
         setElapsed(totalElapsed);
         setSecondsLeft(newRemaining);
 
         // Update browser tab title
-        document.title = `⏱ ${fmt(newRemaining)} — Estudando`;
+        document.title = `⏱ ${fmt(isUntimed ? totalElapsed : newRemaining)} — Estudando`;
 
-        if (newRemaining <= 0) {
+        if (!isUntimed && newRemaining <= 0) {
           setIsRunning(false);
           playChime();
         }
@@ -117,7 +115,7 @@ export default function StudyTimer({ entry, date, open, onClose }: Props) {
 
   // When timer finishes naturally
   useEffect(() => {
-    if (secondsLeft === 0 && elapsed > 0 && !isRunning) {
+    if (!isUntimed && secondsLeft === 0 && elapsed > 0 && !isRunning) {
       handleStop();
     }
   }, [secondsLeft, elapsed, isRunning]);
@@ -210,28 +208,30 @@ export default function StudyTimer({ entry, date, open, onClose }: Props) {
         {phase === 'timer' && (
           <div className="flex flex-col items-center gap-6 py-4">
             <div className="text-6xl font-mono font-bold text-primary tabular-nums">
-              {fmt(secondsLeft)}
+              {fmt(isUntimed ? elapsed : secondsLeft)}
             </div>
             <p className="text-sm text-muted-foreground">
-              Tempo estudado nesta sessão: {fmt(elapsed)}
+              {isUntimed ? 'Sem tempo previsto · cronômetro progressivo' : `Tempo estudado nesta sessão: ${fmt(elapsed)}`}
             </p>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Adicionar:</span>
-              {[1, 5, 15].map(m => (
-                <Button
-                  key={m}
-                  variant="outline"
-                  size="sm"
-                  className="text-xs h-7 px-2"
-                  onClick={() => { setSecondsLeft(prev => prev + m * 60); initialSecondsLeftRef.current += m * 60; }}
-                >
-                  <Plus className="h-3 w-3 mr-0.5" />+{m}min
-                </Button>
-              ))}
-            </div>
+            {!isUntimed && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Adicionar:</span>
+                {[1, 5, 15].map(m => (
+                  <Button
+                    key={m}
+                    variant="outline"
+                    size="sm"
+                    className="text-xs h-7 px-2"
+                    onClick={() => { setSecondsLeft(prev => prev + m * 60); initialSecondsLeftRef.current += m * 60; }}
+                  >
+                    <Plus className="h-3 w-3 mr-0.5" />+{m}min
+                  </Button>
+                ))}
+              </div>
+            )}
             <div className="flex gap-3">
               {!isRunning ? (
-                <Button onClick={() => setIsRunning(true)} disabled={secondsLeft === 0 && elapsed === 0}>
+                <Button onClick={() => setIsRunning(true)} disabled={!isUntimed && secondsLeft === 0 && elapsed === 0}>
                   <Play className="h-4 w-4 mr-1" /> Iniciar
                 </Button>
               ) : (

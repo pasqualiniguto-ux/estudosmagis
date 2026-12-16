@@ -11,7 +11,7 @@
 - [x] Allow editing each cycle block's planned time and verify persistence and record preservation with automated tests. Live signed-in verification was unavailable because test-session access was declined.
 
 # Matérias sem tempo previsto
-- [ ] Adicionar matérias ao ciclo sem duração, com cronômetro progressivo e persistência.
+- [x] Adicionar matérias ao ciclo sem duração, com cronômetro progressivo e persistência; 13 testes passaram e a seleção foi verificada visualmente na conta do usuário sem criar registros.
 
 # Provas e desempenho
 - [x] Rename the navigation tab and page to Provas.

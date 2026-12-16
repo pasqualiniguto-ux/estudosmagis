@@ -42,7 +42,7 @@ interface StudyContextType {
   updateScheduleEntry: (id: string, updates: { notes?: string; dayOfWeek?: number; date?: string | null; recurring?: boolean }) => void;
   removeScheduleEntry: (id: string) => void;
   clearSchedule: () => void;
-  addCycleEntry: (subjectId: string, plannedMinutes: number) => void;
+  addCycleEntry: (subjectId: string, plannedMinutes: number | null) => Promise<void>;
   updateCycleObservations: (id: string, notes: string) => Promise<void>;
   updateCyclePlannedTime: (id: string, plannedMinutes: number) => Promise<void>;
   removeCycleEntry: (id: string) => void;
@@ -173,7 +173,8 @@ export function StudyProvider({ children }: { children: ReactNode }) {
           .map((e: any) => ({
             user_id: user.id,
             subject_id: subjectIdMap[e.subjectId],
-            planned_minutes: e.plannedMinutes,
+            planned_minutes: e.plannedMinutes ?? 0,
+            is_untimed: e.plannedMinutes == null,
             sort_order: e.order,
           }));
         if (rows.length) await supabase.from('cycle_entries').insert(rows);
@@ -298,7 +299,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     setCycleEntries((cycleRes.data || []).map((e: any) => ({
       id: e.id,
       subjectId: e.subject_id,
-      plannedMinutes: e.planned_minutes,
+      plannedMinutes: e.is_untimed ? null : e.planned_minutes,
       order: e.sort_order,
       notes: e.notes || '',
     })));
@@ -579,12 +580,20 @@ export function StudyProvider({ children }: { children: ReactNode }) {
     setScheduleEntries([]);
   }, [user]);
 
-  const addCycleEntry = useCallback(async (subjectId: string, plannedMinutes: number) => {
-    if (!user) return;
+  const addCycleEntry = useCallback(async (subjectId: string, plannedMinutes: number | null) => {
+    if (!user) throw new Error('Entre na sua conta para adicionar uma matéria ao ciclo.');
+    if (plannedMinutes !== null && (!Number.isInteger(plannedMinutes) || plannedMinutes <= 0 || plannedMinutes > 2147483647)) {
+      throw new Error('Informe um tempo previsto válido ou escolha a opção sem tempo.');
+    }
     const order = cycleEntries.length;
-    const { data } = await supabase.from('cycle_entries').insert({
-      user_id: user.id, subject_id: subjectId, planned_minutes: plannedMinutes, sort_order: order,
+    const { data, error } = await supabase.from('cycle_entries').insert({
+      user_id: user.id,
+      subject_id: subjectId,
+      planned_minutes: plannedMinutes ?? 0,
+      is_untimed: plannedMinutes === null,
+      sort_order: order,
     }).select('id').single();
+    if (error) throw error;
     if (data) {
       setCycleEntries(prev => [...prev, { id: data.id, subjectId, plannedMinutes, order }]);
     }
@@ -603,7 +612,7 @@ export function StudyProvider({ children }: { children: ReactNode }) {
       throw new Error('Informe um tempo previsto válido, maior que zero.');
     }
     const { data, error } = await supabase.from('cycle_entries')
-      .update({ planned_minutes: plannedMinutes }).eq('id', id).eq('user_id', user.id)
+      .update({ planned_minutes: plannedMinutes, is_untimed: false }).eq('id', id).eq('user_id', user.id)
       .select('id').single();
     if (error) throw error;
     if (!data) throw new Error('Não foi possível salvar o tempo previsto.');
