@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CalendarDays, Sun, Moon, LogOut, Scale, ClipboardList } from 'lucide-react';
+import { CalendarDays, Sun, Moon, LogOut, Scale, ClipboardList, ListChecks } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 
 const navItems = [
   { to: '/', icon: CalendarDays, label: 'Semana' },
+  { to: '/assuntos', icon: ListChecks, label: 'Assuntos' },
   { to: '/provas', icon: ClipboardList, label: 'Provas' },
   { to: '/lei-seca', icon: Scale, label: 'Lei seca' },
 ];

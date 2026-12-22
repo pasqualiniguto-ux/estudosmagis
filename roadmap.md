@@ -17,3 +17,8 @@
 - [x] Rename the navigation tab and page to Provas.
 - [x] Add upcoming exams and performance history for exams and simulations.
 - [x] Save per-subject totals and correct answers, calculate percentages, and verify persistence with automated tests. Live signed-in browser verification was unavailable because test-session access was declined.
+
+# Metas por assunto
+- [x] Add a minimalist Assuntos tab using the existing subjects and topics.
+- [x] Allow adding subjects and multiple topics, and record the last study date when a goal is completed.
+- [x] Verify the new rules with 17 automated tests and check the authenticated desktop and mobile views without changing user records.

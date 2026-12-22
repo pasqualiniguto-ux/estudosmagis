@@ -28,14 +28,14 @@ interface StudyContextType {
   exams: Exam[];
   notes: Note[];
   loading: boolean;
-  addSubject: (name: string, color?: string, category?: 'specific' | 'general') => void;
+  addSubject: (name: string, color?: string, category?: 'specific' | 'general') => Promise<string | undefined>;
   updateSubject: (id: string, updates: Partial<Subject>) => void;
   removeSubject: (id: string) => void;
-  addTopic: (subject_id: string, name: string, pdfUrl?: string, webUrl?: string, parentId?: string) => void;
+  addTopic: (subject_id: string, name: string, pdfUrl?: string, webUrl?: string, parentId?: string) => Promise<boolean>;
   updateTopic: (subjectId: string, topicId: string, updates: Partial<Topic>) => void;
   removeTopic: (subjectId: string, topicId: string) => void;
-  markTopicAsRead: (subjectId: string, topicId: string) => Promise<void>;
-  clearTopicLastRead: (subjectId: string, topicId: string) => Promise<void>;
+  markTopicAsRead: (subjectId: string, topicId: string) => Promise<boolean>;
+  clearTopicLastRead: (subjectId: string, topicId: string) => Promise<boolean>;
   reorderTopic: (subjectId: string, topicId: string, direction: 'up' | 'down') => void;
   moveTopicToIndex: (subjectId: string, topicId: string, toIndex: number) => void;
   addScheduleEntry: (subjectId: string, plannedMinutes: number, recurring: boolean, dayOfWeek: number, date?: string) => void;
@@ -376,13 +376,16 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   // --- CRUD operations ---
 
   const addSubject = useCallback(async (name: string, color?: string, category: 'specific' | 'general' = 'specific') => {
-    if (!user) return;
-    const { data } = await supabase.from('subjects').insert({
+    if (!user) return undefined;
+    const { data, error } = await supabase.from('subjects').insert({
       user_id: user.id, name, color: color || null, category,
     } as any).select('id').single();
-    if (data) {
-      setSubjects(prev => [...prev, { id: data.id, name, color, category, topics: [] }]);
+    if (error || !data) {
+      console.error('Erro ao adicionar matéria:', error);
+      return undefined;
     }
+    setSubjects(prev => [...prev, { id: data.id, name, color, category, topics: [] }]);
+    return data.id as string;
   }, [user]);
 
   const updateSubject = useCallback(async (id: string, updates: Partial<Subject>) => {
@@ -406,28 +409,35 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const addTopic = useCallback(async (subjectId: string, name: string, pdfUrl?: string, webUrl?: string, parentId?: string) => {
-    if (!user) return;
+    if (!user) return false;
     // Consultar o maior sort_order atual no banco para evitar duplicatas quando
     // vários assuntos são adicionados em sequência (loop sem await entre estados).
-    const { data: maxRow } = await supabase
+    const { data: maxRow, error: orderError } = await supabase
       .from('topics')
       .select('sort_order')
       .eq('subject_id', subjectId)
       .order('sort_order', { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (orderError) {
+      console.error('Erro ao consultar ordem dos assuntos:', orderError);
+      return false;
+    }
     const nextOrder = ((maxRow as any)?.sort_order ?? -1) + 1;
-    const { data } = await supabase.from('topics').insert({
+    const { data, error } = await supabase.from('topics').insert({
       subject_id: subjectId, user_id: user.id, name, pdf_url: pdfUrl || null, web_url: webUrl || null,
       sort_order: nextOrder, parent_id: parentId || null,
     } as any).select('id').single();
-    if (data) {
-      setSubjects(prev => prev.map(s =>
-        s.id === subjectId
-          ? { ...s, topics: [...s.topics, { id: data.id, name, pdfUrl, webUrl, parentId }] }
-          : s
-      ));
+    if (error || !data) {
+      console.error('Erro ao adicionar assunto:', error);
+      return false;
     }
+    setSubjects(prev => prev.map(s =>
+      s.id === subjectId
+        ? { ...s, topics: [...s.topics, { id: data.id, name, pdfUrl, webUrl, parentId }] }
+        : s
+    ));
+    return true;
   }, [user]);
 
 
@@ -447,18 +457,34 @@ export function StudyProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const markTopicAsRead = useCallback(async (subjectId: string, topicId: string) => {
+    if (!user) return false;
     const now = new Date().toISOString();
-    await updateTopic(subjectId, topicId, { lastReadAt: now });
-  }, [updateTopic]);
+    const { error } = await supabase.from('topics').update({ last_read_at: now } as any).eq('id', topicId).eq('user_id', user.id);
+    if (error) {
+      console.error('Erro ao registrar último estudo:', error);
+      return false;
+    }
+    setSubjects(prev => prev.map(s =>
+      s.id === subjectId
+        ? { ...s, topics: s.topics.map(t => t.id === topicId ? { ...t, lastReadAt: now } : t) }
+        : s
+    ));
+    return true;
+  }, [user]);
 
   const clearTopicLastRead = useCallback(async (subjectId: string, topicId: string) => {
-    if (!user) return;
-    await supabase.from('topics').update({ last_read_at: null } as any).eq('id', topicId);
+    if (!user) return false;
+    const { error } = await supabase.from('topics').update({ last_read_at: null } as any).eq('id', topicId).eq('user_id', user.id);
+    if (error) {
+      console.error('Erro ao limpar último estudo:', error);
+      return false;
+    }
     setSubjects(prev => prev.map(s =>
       s.id === subjectId
         ? { ...s, topics: s.topics.map(t => t.id === topicId ? { ...t, lastReadAt: undefined } : t) }
         : s
     ));
+    return true;
   }, [user]);
 
   const removeTopic = useCallback(async (subjectId: string, topicId: string) => {
