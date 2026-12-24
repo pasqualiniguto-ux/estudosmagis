@@ -484,6 +484,85 @@ export type Database = {
           },
         ]
       }
+      study_trail_tasks: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          done: boolean
+          exercise: string
+          id: string
+          sort_order: number
+          source_progress: string
+          subject: string
+          task_number: number | null
+          topic: string
+          trail_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          done?: boolean
+          exercise?: string
+          id?: string
+          sort_order?: number
+          source_progress?: string
+          subject?: string
+          task_number?: number | null
+          topic: string
+          trail_id: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          done?: boolean
+          exercise?: string
+          id?: string
+          sort_order?: number
+          source_progress?: string
+          subject?: string
+          task_number?: number | null
+          topic?: string
+          trail_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_trail_tasks_trail_id_fkey"
+            columns: ["trail_id"]
+            isOneToOne: false
+            referencedRelation: "study_trails"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_trails: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       subjects: {
         Row: {
           category: string

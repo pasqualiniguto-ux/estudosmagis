@@ -43,6 +43,13 @@
       "when": 1797417328779,
       "tag": "0005_add_untimed_cycle_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798134890867,
+      "tag": "0006_create_study_trails",
+      "breakpoints": true
     }
   ]
 }
