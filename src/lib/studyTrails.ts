@@ -66,7 +66,7 @@ export function normalizeImportedTrails(value: unknown): ImportedStudyTrail[] {
         throw new Error(`A trilha ${name} contém uma tarefa com número inválido.`);
       }
       return {
-        number,
+        number: typeof number === 'number' ? number : null,
         subject: optionalText(task.subject),
         topic: requiredText(task.topic, 'tema'),
         exercise: optionalText(task.exercise),
